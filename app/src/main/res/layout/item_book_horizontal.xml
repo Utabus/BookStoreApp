@@ -75,7 +75,6 @@
             android:orientation="vertical"
             android:padding="8dp">
 
-            <!-- Recommendation Reason Pill (Explainability) -->
             <TextView
                 android:id="@+id/tvRecommendationReason"
                 android:layout_width="wrap_content"

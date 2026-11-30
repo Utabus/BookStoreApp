@@ -15,14 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * RecommenderEngine - Hệ thống thuật toán gợi ý sách thông minh
- * Dựa trên bài giảng Big Data Analytics (Recommender Systems):
- * 1. Content-Based Filtering & Cosine Similarity (Slide 13-23)
- * 2. Item-Item Collaborative Filtering (Slide 28-34)
- * 3. Baseline Rating Predictor (Biases: μ + bx + bi) (Slide 45, 72)
- * 4. Cold-Start Fallback Strategy (Slide 12, 34)
- */
 public class RecommenderEngine {
 
     private static class ScoredBook implements Comparable<ScoredBook> {
@@ -38,13 +30,10 @@ public class RecommenderEngine {
 
         @Override
         public int compareTo(ScoredBook other) {
-            return Double.compare(other.score, this.score); // Sắp xếp giảm dần theo điểm
+            return Double.compare(other.score, this.score);
         }
     }
 
-    /**
-     * 1. Gợi ý cá nhân hóa cho User dựa trên Content-Based Filtering & Biases
-     */
     public static List<Book> getPersonalizedRecommendations(Context context, int userId, int limit) {
         DatabaseHelper dbHelper = new DatabaseHelper(context.getApplicationContext());
         SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -54,19 +43,16 @@ public class RecommenderEngine {
             return new ArrayList<>();
         }
 
-        // Nếu userId không hợp lệ (Khách vãng lai / Cold-start User)
         if (userId <= 0) {
             return getPopularAndTopRatedFallback(context, limit);
         }
 
-        // Thu thập lịch sử tương tác của User
         Map<Integer, Double> categoryWeights = new HashMap<>();
         Map<String, Double> authorWeights = new HashMap<>();
         Set<Integer> purchasedBookIds = new HashSet<>();
         double totalPricePurchased = 0;
         int totalInteractions = 0;
 
-        // a. Lịch sử mua hàng (Trọng số w = 3.0)
         String orderQuery = "SELECT DISTINCT oi.book_id, b.category_id, b.author, b.price "
                 + "FROM " + DatabaseHelper.TABLE_ORDER_ITEMS + " oi "
                 + "JOIN " + DatabaseHelper.TABLE_ORDERS + " o ON oi.order_id = o.id "
@@ -91,7 +77,6 @@ public class RecommenderEngine {
             cOrders.close();
         }
 
-        // b. Danh sách yêu thích / Wishlist (Trọng số w = 2.0)
         String favQuery = "SELECT f.book_id, b.category_id, b.author, b.price "
                 + "FROM " + DatabaseHelper.TABLE_FAVORITES + " f "
                 + "JOIN " + DatabaseHelper.TABLE_BOOKS + " b ON f.book_id = b.id "
@@ -114,7 +99,6 @@ public class RecommenderEngine {
             cFav.close();
         }
 
-        // c. Đánh giá tích cực (Rating >= 4 sao, Trọng số w = rating)
         String revQuery = "SELECT r.book_id, b.category_id, b.author, b.price, r.rating "
                 + "FROM " + DatabaseHelper.TABLE_REVIEWS + " r "
                 + "JOIN " + DatabaseHelper.TABLE_BOOKS + " b ON r.book_id = b.id "
@@ -137,15 +121,13 @@ public class RecommenderEngine {
             cRev.close();
         }
 
-        // Kiểm tra Cold-Start: Nếu chưa có tương tác nào -> Dùng Fallback
         if (totalInteractions == 0 || (categoryWeights.isEmpty() && authorWeights.isEmpty())) {
             return getPopularAndTopRatedFallback(context, limit);
         }
 
         double avgPreferredPrice = totalPricePurchased / totalInteractions;
-        double globalMeanRating = 4.5; // μ chuẩn của hệ thống sách
+        double globalMeanRating = 4.5;
 
-        // Chuẩn hóa trọng số User Profile
         double maxCatW = 0.01;
         for (double w : categoryWeights.values()) {
             if (w > maxCatW) maxCatW = w;
@@ -159,7 +141,6 @@ public class RecommenderEngine {
         List<ScoredBook> scoredCandidates = new ArrayList<>();
 
         for (Book book : allActiveBooks) {
-            // Không gợi ý lại cuốn sách mà người dùng đã mua (trừ khi thiếu sách)
             boolean alreadyBought = purchasedBookIds.contains(book.getId());
 
             double catScore = categoryWeights.getOrDefault(book.getCategoryId(), 0.0) / maxCatW;
@@ -167,22 +148,18 @@ public class RecommenderEngine {
                     ? authorWeights.getOrDefault(book.getAuthor(), 0.0) / maxAuthW
                     : 0.0;
 
-            // Price closeness score
             double priceDiff = Math.abs(book.getPrice() - avgPreferredPrice);
             double priceScore = Math.max(0.0, 1.0 - (priceDiff / Math.max(avgPreferredPrice, 150000.0)));
 
-            // Content Cosine Similarity tổng hợp (Slide 17)
             double contentSimilarity = (catScore * 0.50) + (authScore * 0.35) + (priceScore * 0.15);
 
-            // Baseline Biases (Slide 45, 72): r_hat = μ + b_i + sim_boost
-            double bookBias = book.getRating() - globalMeanRating; // b_i
+            double bookBias = book.getRating() - globalMeanRating;
             double predictedRating = globalMeanRating + bookBias + (contentSimilarity * 2.0);
 
             if (alreadyBought) {
-                predictedRating -= 2.0; // Giảm ưu tiên sách đã mua để người dùng khám phá sách mới
+                predictedRating -= 2.0;
             }
 
-            // Sinh lý do giải thích (Explainability - Slide 21)
             String reason;
             if (authScore > 0.4 && book.getAuthor() != null) {
                 reason = "💡 Cùng tác giả " + book.getAuthor() + " bạn thích";
@@ -197,7 +174,6 @@ public class RecommenderEngine {
             scoredCandidates.add(new ScoredBook(book, predictedRating, reason));
         }
 
-        // Sắp xếp theo điểm dự đoán giảm dần
         Collections.sort(scoredCandidates);
 
         List<Book> result = new ArrayList<>();
@@ -213,14 +189,10 @@ public class RecommenderEngine {
         return result;
     }
 
-    /**
-     * 2. Item-Item Collaborative Filtering: "Độc giả mua sách này cũng mua..." (Slide 28-34)
-     */
     public static List<Book> getBooksAlsoBought(Context context, int targetBookId, int limit) {
         DatabaseHelper dbHelper = new DatabaseHelper(context.getApplicationContext());
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
-        // 1. Tìm các đơn hàng chứa targetBookId
         List<Integer> orderIds = new ArrayList<>();
         Cursor cTargetOrders = db.rawQuery(
                 "SELECT DISTINCT order_id FROM " + DatabaseHelper.TABLE_ORDER_ITEMS + " WHERE book_id = ?",
@@ -235,7 +207,6 @@ public class RecommenderEngine {
         Map<Integer, Integer> coOccurrenceCounts = new HashMap<>();
 
         if (!orderIds.isEmpty()) {
-            // Xây dựng câu truy vấn IN (...)
             StringBuilder inClause = new StringBuilder();
             for (int i = 0; i < orderIds.size(); i++) {
                 inClause.append(orderIds.get(i));
@@ -271,7 +242,6 @@ public class RecommenderEngine {
         Set<Integer> addedIds = new HashSet<>();
         addedIds.add(targetBookId);
 
-        // a. Lấy các sách có đồng xuất hiện (Co-bought)
         for (Map.Entry<Integer, Integer> entry : coOccurrenceCounts.entrySet()) {
             int candidateId = entry.getKey();
             if (bookMap.containsKey(candidateId) && !addedIds.contains(candidateId)) {
@@ -283,7 +253,6 @@ public class RecommenderEngine {
             }
         }
 
-        // b. Fallback / Bổ sung nếu chưa đủ: Tìm sách cùng thể loại hoặc cùng tác giả
         if (targetBook != null && results.size() < limit) {
             for (Book b : allActiveBooks) {
                 if (!addedIds.contains(b.getId()) && b.getCategoryId() == targetBook.getCategoryId()) {
@@ -295,7 +264,6 @@ public class RecommenderEngine {
             }
         }
 
-        // c. Bổ sung sách nổi bật nhất nếu vẫn chưa đủ
         if (results.size() < limit) {
             for (Book b : allActiveBooks) {
                 if (!addedIds.contains(b.getId())) {
@@ -310,9 +278,6 @@ public class RecommenderEngine {
         return results;
     }
 
-    /**
-     * 3. Chiến lược Fallback cho Cold-Start: Lấy sách thịnh hành & đánh giá cao (Slide 7, 12)
-     */
     public static List<Book> getPopularAndTopRatedFallback(Context context, int limit) {
         DatabaseHelper dbHelper = new DatabaseHelper(context.getApplicationContext());
         List<Book> allBooks = dbHelper.getAllBooks(true);
@@ -320,7 +285,6 @@ public class RecommenderEngine {
             return new ArrayList<>();
         }
 
-        // Sắp xếp theo rating cao nhất và nhiều đánh giá nhất
         Collections.sort(allBooks, (b1, b2) -> {
             int cmpRating = Double.compare(b2.getRating(), b1.getRating());
             if (cmpRating != 0) return cmpRating;

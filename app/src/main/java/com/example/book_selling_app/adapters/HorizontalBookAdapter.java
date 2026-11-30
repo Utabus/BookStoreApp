@@ -58,7 +58,6 @@ public class HorizontalBookAdapter extends RecyclerView.Adapter<HorizontalBookAd
         holder.binding.tvReviewCount.setText("(" + book.getReviewCount() + ")");
         holder.binding.tvBookPrice.setText(currencyFormatter.format(book.getPrice()) + " đ");
 
-        // Reason pill (Explainability)
         if (book.getRecommendationReason() != null && !book.getRecommendationReason().isEmpty()) {
             holder.binding.tvRecommendationReason.setText(book.getRecommendationReason());
             holder.binding.tvRecommendationReason.setVisibility(View.VISIBLE);
@@ -66,7 +65,6 @@ public class HorizontalBookAdapter extends RecyclerView.Adapter<HorizontalBookAd
             holder.binding.tvRecommendationReason.setVisibility(View.GONE);
         }
 
-        // Discount badge
         if (book.getDiscount() > 0) {
             holder.binding.tvDiscountBadge.setText("-" + book.getDiscount() + "%");
             holder.binding.tvDiscountBadge.setVisibility(View.VISIBLE);
@@ -74,7 +72,6 @@ public class HorizontalBookAdapter extends RecyclerView.Adapter<HorizontalBookAd
             holder.binding.tvDiscountBadge.setVisibility(View.GONE);
         }
 
-        // Out of stock
         if (book.getStock() <= 0) {
             holder.binding.tvOutOfStockBadge.setVisibility(View.VISIBLE);
         } else {
