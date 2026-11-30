@@ -9,6 +9,7 @@ import com.example.book_selling_app.data.utils.AppExecutors;
 import com.example.book_selling_app.data.utils.Resource;
 import com.example.book_selling_app.database.DatabaseHelper;
 import com.example.book_selling_app.models.Book;
+import com.example.book_selling_app.recommendation.RecommenderEngine;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
@@ -18,12 +19,14 @@ import java.util.Map;
 
 public class BookRepository {
 
+    private final Context context;
     private final DatabaseHelper dbHelper;
     private final AppExecutors appExecutors;
     private final FirebaseFirestore mFirestore;
 
     public BookRepository(Context context) {
-        this.dbHelper = new DatabaseHelper(context.getApplicationContext());
+        this.context = context.getApplicationContext();
+        this.dbHelper = new DatabaseHelper(this.context);
         this.appExecutors = AppExecutors.getInstance();
         this.mFirestore = FirebaseFirestore.getInstance();
     }
@@ -298,5 +301,33 @@ public class BookRepository {
 
     public LiveData<Resource<List<Book>>> getAllBooksByAuthor(String author) {
         return getBooksByAuthor(author, -1);
+    }
+
+    public LiveData<Resource<List<Book>>> getPersonalizedBooks(int userId, int limit) {
+        MutableLiveData<Resource<List<Book>>> result = new MutableLiveData<>();
+        result.setValue(Resource.loading());
+        appExecutors.diskIO().execute(() -> {
+            try {
+                List<Book> recommended = RecommenderEngine.getPersonalizedRecommendations(context, userId, limit);
+                result.postValue(Resource.success(recommended));
+            } catch (Exception e) {
+                result.postValue(Resource.error("Lỗi khi tạo danh sách gợi ý: " + e.getMessage(), null));
+            }
+        });
+        return result;
+    }
+
+    public LiveData<Resource<List<Book>>> getAlsoBoughtBooks(int bookId, int limit) {
+        MutableLiveData<Resource<List<Book>>> result = new MutableLiveData<>();
+        result.setValue(Resource.loading());
+        appExecutors.diskIO().execute(() -> {
+            try {
+                List<Book> alsoBought = RecommenderEngine.getBooksAlsoBought(context, bookId, limit);
+                result.postValue(Resource.success(alsoBought));
+            } catch (Exception e) {
+                result.postValue(Resource.error("Lỗi khi tải sách cùng mua: " + e.getMessage(), null));
+            }
+        });
+        return result;
     }
 }

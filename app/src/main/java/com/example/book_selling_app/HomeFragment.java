@@ -15,10 +15,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.book_selling_app.adapters.BookAdapter;
 import com.example.book_selling_app.adapters.CategoryAdapter;
+import com.example.book_selling_app.adapters.HorizontalBookAdapter;
 import com.example.book_selling_app.data.utils.Resource;
 import com.example.book_selling_app.databinding.FragmentHomeBinding;
 import com.example.book_selling_app.models.Book;
 import com.example.book_selling_app.models.Category;
+import com.example.book_selling_app.utils.SessionManager;
 import com.example.book_selling_app.viewmodels.HomeViewModel;
 
 import java.util.ArrayList;
@@ -32,7 +34,9 @@ public class HomeFragment extends Fragment {
     private HomeViewModel homeViewModel;
     private BookAdapter bookAdapter;
     private CategoryAdapter categoryAdapter;
+    private HorizontalBookAdapter recommendedBookAdapter;
     private final List<Book> allBooks = new ArrayList<>();
+    private final List<Book> recommendedBooks = new ArrayList<>();
     private final List<Category> categoryList = new ArrayList<>();
     private int currentCategoryId = -1;
 
@@ -64,10 +68,27 @@ public class HomeFragment extends Fragment {
         setupRecyclerViews();
         observeCategories();
         loadBooks(currentCategoryId, "Tất cả");
+        loadPersonalizedRecommendations();
         setupEvents();
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadPersonalizedRecommendations();
+    }
+
     private void setupRecyclerViews() {
+        // Personalized Recommendations (Horizontal)
+        binding.rvPersonalizedBooks.setLayoutManager(
+                new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        recommendedBookAdapter = new HorizontalBookAdapter(requireContext(), recommendedBooks, book -> {
+            Intent intent = new Intent(getContext(), BookDetailActivity.class);
+            intent.putExtra("BOOK", book);
+            startActivity(intent);
+        });
+        binding.rvPersonalizedBooks.setAdapter(recommendedBookAdapter);
+
         // Horizontal Categories
         binding.rvCategories.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         categoryAdapter = new CategoryAdapter(requireContext(), categoryList, (category, position) -> {
@@ -168,6 +189,36 @@ public class HomeFragment extends Fragment {
         binding.tvSeeAllCategories.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) {
                 ((MainActivity) getActivity()).navigateToTab(R.id.nav_categories);
+            }
+        });
+
+        binding.btnRefreshRecommendations.setOnClickListener(v -> {
+            loadPersonalizedRecommendations();
+        });
+    }
+
+    private void loadPersonalizedRecommendations() {
+        if (getContext() == null || binding == null) return;
+        SessionManager session = new SessionManager(requireContext());
+        int userId = session.getUserId();
+
+        homeViewModel.getPersonalizedBooks(userId).observe(getViewLifecycleOwner(), resource -> {
+            if (binding == null) return;
+            if (resource != null && resource.isSuccess() && resource.data != null) {
+                recommendedBooks.clear();
+                recommendedBooks.addAll(resource.data);
+                recommendedBookAdapter.updateData(recommendedBooks);
+
+                if (recommendedBooks.isEmpty()) {
+                    binding.layoutRecommendationSection.setVisibility(View.GONE);
+                } else {
+                    binding.layoutRecommendationSection.setVisibility(View.VISIBLE);
+                    if (userId <= 0) {
+                        binding.tvRecommendationSubtitle.setText("Sách thịnh hành & được đánh giá cao nhất");
+                    } else {
+                        binding.tvRecommendationSubtitle.setText("Dựa trên lịch sử & gu đọc sách của bạn");
+                    }
+                }
             }
         });
     }

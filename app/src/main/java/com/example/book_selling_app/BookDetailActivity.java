@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.Glide;
 import com.example.book_selling_app.adapters.BookAdapter;
+import com.example.book_selling_app.adapters.HorizontalBookAdapter;
 import com.example.book_selling_app.adapters.ReviewAdapter;
 import com.example.book_selling_app.databinding.ActivityBookDetailBinding;
 import com.example.book_selling_app.models.Book;
@@ -40,6 +41,8 @@ public class BookDetailActivity extends AppCompatActivity {
 
     private ReviewAdapter reviewAdapter;
     private BookAdapter authorBooksAdapter;
+    private HorizontalBookAdapter alsoBoughtAdapter;
+    private final List<Book> alsoBoughtBooks = new ArrayList<>();
 
     private final ActivityResultLauncher<Intent> writeReviewLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -73,6 +76,7 @@ public class BookDetailActivity extends AppCompatActivity {
         checkFavoriteStatus();
         loadReviews();
         loadAuthorBooks();
+        loadAlsoBoughtBooks();
     }
 
     private void checkFavoriteStatus() {
@@ -158,6 +162,33 @@ public class BookDetailActivity extends AppCompatActivity {
         binding.rvAuthorRelatedBooks.setLayoutManager(
                 new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         binding.rvAuthorRelatedBooks.setAdapter(authorBooksAdapter);
+
+        // Also Bought Books Adapter (Horizontal - Item-Item CF)
+        alsoBoughtAdapter = new HorizontalBookAdapter(this, alsoBoughtBooks, book -> {
+            Intent intent = new Intent(BookDetailActivity.this, BookDetailActivity.class);
+            intent.putExtra("BOOK", book);
+            startActivity(intent);
+        });
+        binding.rvAlsoBoughtBooks.setLayoutManager(
+                new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        binding.rvAlsoBoughtBooks.setAdapter(alsoBoughtAdapter);
+    }
+
+    private void loadAlsoBoughtBooks() {
+        bookViewModel.getAlsoBoughtBooks(currentBook.getId()).observe(this, resource -> {
+            if (resource != null && resource.isSuccess() && resource.data != null) {
+                alsoBoughtBooks.clear();
+                alsoBoughtBooks.addAll(resource.data);
+                alsoBoughtAdapter.updateData(alsoBoughtBooks);
+
+                if (alsoBoughtBooks.isEmpty()) {
+                    binding.layoutAlsoBoughtSection.setVisibility(View.GONE);
+                } else {
+                    binding.layoutAlsoBoughtSection.setVisibility(View.VISIBLE);
+                    binding.tvAlsoBoughtCount.setText(alsoBoughtBooks.size() + " tựa sách");
+                }
+            }
+        });
     }
 
     private void loadReviews() {

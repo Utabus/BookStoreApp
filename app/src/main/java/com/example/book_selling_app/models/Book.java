@@ -16,6 +16,7 @@ public class Book implements Serializable {
     private String description;
     private int stock;
     private String categoryName;
+    private String recommendationReason;
 
     public Book() {
     }
@@ -74,4 +75,7 @@ public class Book implements Serializable {
 
     public String getCategoryName() { return categoryName; }
     public void setCategoryName(String categoryName) { this.categoryName = categoryName; }
+
+    public String getRecommendationReason() { return recommendationReason; }
+    public void setRecommendationReason(String recommendationReason) { this.recommendationReason = recommendationReason; }
 }

@@ -36,4 +36,8 @@ public class HomeViewModel extends AndroidViewModel {
     public LiveData<Resource<List<Category>>> getCategories() {
         return categoryRepository.getAllCategories();
     }
+
+    public LiveData<Resource<List<Book>>> getPersonalizedBooks(int userId) {
+        return bookRepository.getPersonalizedBooks(userId, 10);
+    }
 }

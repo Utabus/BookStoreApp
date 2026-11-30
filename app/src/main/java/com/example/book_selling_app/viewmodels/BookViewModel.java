@@ -59,4 +59,8 @@ public class BookViewModel extends AndroidViewModel {
     public LiveData<Resource<List<Book>>> getAllBooksByAuthor(String author) {
         return bookRepository.getAllBooksByAuthor(author);
     }
+
+    public LiveData<Resource<List<Book>>> getAlsoBoughtBooks(int bookId) {
+        return bookRepository.getAlsoBoughtBooks(bookId, 8);
+    }
 }

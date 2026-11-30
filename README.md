@@ -16,6 +16,18 @@ Dự án đồ án môn học: **Lập trình thiết bị di động (Android J
 
 ## 🌟 Tính Năng Nổi Bật & Mới Nhất
 
+### 🧠 Hệ Thống Gợi Ý Sách Thông Minh (AI Recommender System - Mới Nhất)
+Dựa trên kiến thức bài giảng **Big Data Analytics (Recommender Systems)**:
+- **Content-Based Filtering (Cosine Similarity)**:
+  - Tự động xây dựng **User Profile** dựa trên lịch sử mua hàng, danh sách yêu thích và sách được đánh giá cao ($\ge 4$ sao).
+  - So khớp vector thuộc tính (thể loại, tác giả, mức giá) qua **Cosine Similarity** và mô hình **Baseline Biases ($\mu + b_x + b_i$)**.
+  - Hiển thị tại Trang chủ mục **"✨ Gợi ý dành riêng cho bạn"** (`HomeFragment`) kèm thẻ giải thích lý do (*Explainability*: *"💡 Cùng tác giả bạn thích"*, *"💡 Đúng gu thể loại bạn thường đọc"*).
+- **Item-Item Collaborative Filtering (Customers Also Bought)**:
+  - Phân tích ma trận đồng xuất hiện (Co-occurrence Matrix) từ dữ liệu các đơn hàng thực tế trong CSDL SQLite.
+  - Hiển thị tại Trang chi tiết sách mục **"👥 Độc giả mua sách này cũng mua..."** (`BookDetailActivity`).
+- **Xử lý Khởi động lạnh (Cold-Start Problem)**:
+  - Tự động fallback sang danh sách sách bán chạy và điểm đánh giá cao nhất (*Top-rated & Trending*) cho khách vãng lai hoặc tài khoản mới.
+
 ### 🚀 5 Tính Năng Nâng Cấp Xuất Sắc (Mới Bổ Sung)
 1. **📖 Trình Đọc Thử Sách Miễn Phí (Sample Book Reader)**:
    - Nút **"📖 ĐỌC THỬ SÁCH MIỄN PHÍ"** trực tiếp trên trang chi tiết sách (`BookDetailActivity`).
